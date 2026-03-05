@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>mosswitch // a small corner of the old web</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Pixelify+Sans:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400;0,700;1,400&family=Jacquard+12&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bark:       #3d2b1f;
+    --darkwood:   #5c3d2e;
+    --midwood:    #7a5540;
+    --lightwood:  #b58868;
+    --parchment:  #f2ead8;
+    --cream:      #faf6ee;
+    --moss:       #4a6741;
+    --deepmoss:   #2e4528;
+    --sage:       #7fa672;
+    --mist:       #c8d9c2;
+    --mushroom:   #c4a882;
+    --accent:     #8ab07a;
+    --pine:       #1e3320;
+    --dew:        #b7d4b0;
+    --border-px:  2px solid var(--darkwood);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html {
+    background-color: var(--pine);
+    background-image:
+      repeating-linear-gradient(0deg,   transparent, transparent 3px, rgba(0,0,0,0.07) 3px, rgba(0,0,0,0.07) 4px),
+      repeating-linear-gradient(90deg,  transparent, transparent 3px, rgba(0,0,0,0.07) 3px, rgba(0,0,0,0.07) 4px);
+    min-height: 100vh;
+  }
+
+  body {
+    font-family: 'Noto Serif', serif;
+    font-size: 13px;
+    color: var(--bark);
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 8px;
+    position: relative;
+  }
+
+  /* ── THREE.JS CANVAS ── */
+  #bg-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.55;
+  }
+
+  /* everything above canvas */
+  #site-wrapper { position: relative; z-index: 1; }
+
+  /* ── HEADER BANNER ── */
+  #header {
+    background: linear-gradient(180deg, var(--pine) 0%, var(--deepmoss) 60%, var(--moss) 100%);
+    border: 3px solid var(--lightwood);
+    border-bottom: none;
+    padding: 10px 14px 0;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  #header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image: repeating-linear-gradient(
+      90deg, transparent, transparent 18px,
+      rgba(255,255,255,0.02) 18px, rgba(255,255,255,0.02) 19px
+    );
+    pointer-events: none;
+  }
+  #site-title {
+    font-family: 'Jacquard 12', monospace;
+    font-size: 56px;
+    color: var(--dew);
+    text-shadow: 2px 2px 0 var(--pine), 4px 4px 0 rgba(0,0,0,0.4);
+    letter-spacing: 4px;
+    line-height: 1;
+    margin-bottom: 2px;
+    animation: flicker 8s infinite;
+  }
+  @keyframes flicker {
+    0%,94%,96%,98%,100% { opacity: 1; }
+    95%,97% { opacity: 0.7; }
+  }
+  #site-subtitle {
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    color: var(--mist);
+    letter-spacing: 3px;
+    margin-bottom: 6px;
+  }
+  #header-ascii {
+    font-family: 'VT323', monospace;
+    font-size: 11px;
+    color: var(--sage);
+    line-height: 1.2;
+    margin-bottom: 8px;
+    white-space: pre;
+    display: inline-block;
+  }
+
+  /* ── MARQUEE BAR ── */
+  .marquee-bar {
+    background: var(--darkwood);
+    border: 2px solid var(--lightwood);
+    border-top: 2px solid var(--lightwood);
+    border-bottom: none;
+    padding: 3px 0;
+    overflow: hidden;
+  }
+  .marquee-bar marquee {
+    font-family: 'VT323', monospace;
+    font-size: 15px;
+    color: var(--dew);
+    letter-spacing: 1px;
+  }
+  .marquee-sep { color: var(--sage); margin: 0 10px; }
+
+  /* ── NAV BAR ── */
+  #navbar {
+    background: var(--bark);
+    border: 2px solid var(--lightwood);
+    border-top: none;
+    border-bottom: 3px solid var(--lightwood);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+    padding: 0;
+  }
+  #navbar a {
+    font-family: 'Pixelify Sans', monospace;
+    font-size: 13px;
+    color: var(--mist);
+    text-decoration: none;
+    padding: 6px 14px;
+    border-right: 1px solid var(--darkwood);
+    transition: background 0.1s, color 0.1s;
+    letter-spacing: 1px;
+  }
+  #navbar a:hover {
+    background: var(--deepmoss);
+    color: var(--dew);
+  }
+  #navbar a.active {
+    background: var(--deepmoss);
+    color: var(--dew);
+    border-bottom: 3px solid var(--accent);
+    margin-bottom: -3px;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  #main-layout {
+    display: grid;
+    grid-template-columns: 175px 1fr;
+    gap: 0;
+    border: 2px solid var(--lightwood);
+    border-top: none;
+    background: var(--cream);
+    min-height: 520px;
+  }
+
+  /* ── SIDEBAR ── */
+  #sidebar {
+    background: var(--parchment);
+    border-right: 2px solid var(--lightwood);
+    padding: 8px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow: hidden;
+  }
+
+  .side-box {
+    border: 2px solid var(--midwood);
+    background: var(--cream);
+    padding: 0;
+    overflow: hidden;
+  }
+  .side-box-title {
+    background: var(--moss);
+    color: var(--cream);
+    font-family: 'Pixelify Sans', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 3px 6px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--darkwood);
+  }
+  .side-box-inner {
+    padding: 6px 7px;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: var(--bark);
+  }
+  .side-box-inner a {
+    color: var(--moss);
+    text-decoration: none;
+  }
+  .side-box-inner a:hover { text-decoration: underline; }
+
+  /* status dot */
+  .status-dot {
+    display: inline-block; width: 8px; height: 8px;
+    border-radius: 50%; background: var(--accent);
+    margin-right: 4px;
+    box-shadow: 0 0 4px var(--accent);
+    animation: pulse-dot 2s infinite;
+  }
+  @keyframes pulse-dot {
+    0%,100% { opacity: 1; } 50% { opacity: 0.4; }
+  }
+
+  /* web buttons 88x31 style */
+  .web-buttons { display: flex; flex-wrap: wrap; gap: 3px; padding: 6px; }
+  .btn88 {
+    display: block; width: 80px; height: 28px;
+    border: 1px solid var(--midwood);
+    font-family: 'VT323', monospace;
+    font-size: 11px;
+    text-align: center; line-height: 28px;
+    text-decoration: none;
+    letter-spacing: 0.5px;
+    transition: filter 0.1s;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .btn88:hover { filter: brightness(1.15); }
+  .btn-green  { background: var(--deepmoss); color: var(--dew);   border-color: var(--sage); }
+  .btn-wood   { background: var(--darkwood); color: var(--parchment); border-color: var(--lightwood); }
+  .btn-moss   { background: var(--moss);     color: var(--cream);   border-color: var(--accent); }
+  .btn-bark   { background: var(--bark);     color: var(--mist);    border-color: var(--midwood); }
+  .btn-dew    { background: var(--mist);     color: var(--pine);    border-color: var(--deepmoss); }
+
+  /* hit counter */
+  .hit-counter {
+    font-family: 'VT323', monospace;
+    font-size: 20px;
+    color: var(--deepmoss);
+    background: var(--dew);
+    border: 2px inset var(--midwood);
+    padding: 2px 6px;
+    letter-spacing: 3px;
+    display: inline-block;
+  }
+
+  /* blinkies */
+  .blinky {
+    font-family: 'VT323', monospace;
+    font-size: 10px;
+    padding: 1px 4px;
+    border: 1px solid;
+    animation: blink-text 1.2s step-end infinite;
+    display: inline-block;
+  }
+  @keyframes blink-text { 0%,100%{opacity:1} 50%{opacity:0} }
+  .blinky-1 { background: var(--deepmoss); color: var(--dew); border-color: var(--sage); }
+  .blinky-2 { background: var(--bark);     color: var(--mushroom); border-color: var(--midwood); }
+  .blinky-3 { background: var(--moss);     color: var(--cream); border-color: var(--accent); animation-delay:0.4s; }
+
+  /* friend links */
+  .friend-links a {
+    display: block;
+    font-family: 'VT323', monospace;
+    font-size: 14px;
+    color: var(--moss);
+    text-decoration: none;
+    padding: 1px 0;
+    border-bottom: 1px dashed var(--mist);
+  }
+  .friend-links a::before { content: '>> '; color: var(--lightwood); }
+  .friend-links a:hover { color: var(--deepmoss); }
+
+  /* ── CONTENT AREA ── */
+  #content-area { padding: 10px; background: var(--cream); }
+
+  /* TABS */
+  .tab-nav {
+    display: flex; flex-wrap: wrap; gap: 2px;
+    margin-bottom: 0;
+    border-bottom: 2px solid var(--midwood);
+  }
+  .tab-btn {
+    font-family: 'Pixelify Sans', monospace;
+    font-size: 12px;
+    background: var(--parchment);
+    border: 2px solid var(--midwood);
+    border-bottom: none;
+    color: var(--darkwood);
+    padding: 4px 12px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    margin-bottom: -2px;
+    position: relative;
+    z-index: 0;
+    transition: background 0.1s;
+  }
+  .tab-btn:hover { background: var(--mist); }
+  .tab-btn.active {
+    background: var(--cream);
+    color: var(--pine);
+    border-color: var(--midwood);
+    z-index: 2;
+    border-bottom: 2px solid var(--cream);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .tab-content-box {
+    border: 2px solid var(--midwood);
+    border-top: none;
+    background: var(--cream);
+    padding: 12px 14px;
+    min-height: 340px;
+  }
+
+  /* ABOUT tab */
+  .about-grid {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .about-portrait {
+    width: 130px; height: 160px;
+    background: linear-gradient(135deg, var(--deepmoss), var(--moss));
+    border: 2px solid var(--midwood);
+    position: relative;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .portrait-ascii {
+    font-family: 'VT323', monospace;
+    font-size: 9px;
+    color: var(--dew);
+    line-height: 1.1;
+    white-space: pre;
+    text-align: center;
+  }
+  .info-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .info-table tr { border-bottom: 1px dashed var(--mist); }
+  .info-table td { padding: 3px 6px; }
+  .info-table td:first-child {
+    font-family: 'Pixelify Sans', monospace;
+    color: var(--moss);
+    font-size: 11px;
+    width: 90px;
+    letter-spacing: 0.5px;
+  }
+  .section-rule {
+    border: none;
+    border-top: 2px dashed var(--mist);
+    margin: 10px 0;
+  }
+  .tag-cloud { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .tag {
+    font-family: 'VT323', monospace;
+    font-size: 13px;
+    background: var(--deepmoss);
+    color: var(--dew);
+    padding: 1px 7px;
+    border: 1px solid var(--sage);
+  }
+
+  /* UPDATES tab */
+  .update-entry {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--mist);
+    align-items: start;
+  }
+  .update-date {
+    font-family: 'VT323', monospace;
+    font-size: 15px;
+    color: var(--moss);
+    letter-spacing: 1px;
+  }
+  .update-text { font-size: 12.5px; line-height: 1.7; }
+  .update-badge {
+    display: inline-block;
+    font-family: 'Pixelify Sans', monospace;
+    font-size: 9px;
+    background: var(--bark);
+    color: var(--mushroom);
+    padding: 1px 5px;
+    border: 1px solid var(--midwood);
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .update-badge.new { background: var(--deepmoss); color: var(--dew); border-color: var(--sage); }
+
+  /* SHRINE tab */
+  .shrine-header {
+    font-family: 'Jacquard 12', monospace;
+    font-size: 32px;
+    color: var(--deepmoss);
+    text-align: center;
+    letter-spacing: 3px;
+    margin-bottom: 4px;
+    text-shadow: 1px 1px 0 var(--mist);
+  }
+  .shrine-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .shrine-card {
+    border: 2px solid var(--midwood);
+    background: var(--parchment);
+    padding: 8px;
+    text-align: center;
+    font-size: 11.5px;
+    transition: background 0.15s;
+    text-decoration: none;
+    color: var(--bark);
+    display: block;
+  }
+  .shrine-card:hover { background: var(--mist); }
+  .shrine-icon {
+    font-family: 'VT323', monospace;
+    font-size: 22px;
+    color: var(--moss);
+    display: block;
+    margin-bottom: 4px;
+  }
+  .shrine-name {
+    font-family: 'Pixelify Sans', monospace;
+    font-size: 11px;
+    color: var(--pine);
+    letter-spacing: 0.5px;
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  /* MUSIC tab */
+  .music-section { margin-bottom: 14px; }
+  .music-section h3 {
+    font-family: 'Pixelify Sans', monospace;
+    font-size: 12px;
+    color: var(--moss);
+    border-bottom: 1px solid var(--mist);
+    padding-bottom: 3px;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .tracklist { list-style: none; }
+  .tracklist li {
+    display: flex; justify-content: space-between;
+    padding: 4px 6px;
+    border-bottom: 1px dashed var(--mist);
+    font-size: 12px;
+  }
+  .tracklist li:nth-child(odd) { background: var(--parchment); }
+  .track-num { font-family: 'VT323', monospace; color: var(--lightwood); margin-right: 8px; }
+  .track-name { flex: 1; }
+  .track-dur { font-family: 'VT323', monospace; color: var(--midwood); font-size: 14px; }
+
+  /* LINKS tab */
+  .links-section { margin-bottom: 14px; }
+  .links-section h3 {
+    font-family: 'Pixelify Sans', monospace;
+    font-size: 12px;
+    color: var(--moss);
+    border-bottom: 2px solid var(--mist);
+    padding-bottom: 3px;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .link-card {
+    display: flex;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px solid var(--mist);
+    background: var(--parchment);
+    margin-bottom: 5px;
+    text-decoration: none;
+    color: var(--bark);
+    transition: background 0.1s;
+    align-items: center;
+  }
+  .link-card:hover { background: var(--mist); }
+  .link-sigil {
+    font-family: 'VT323', monospace;
+    font-size: 22px;
+    color: var(--moss);
+    width: 28px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .link-info { flex: 1; }
+  .link-title {
+    font-family: 'Pixelify Sans', monospace;
+    font-size: 12px;
+    color: var(--pine);
+    display: block;
+    letter-spacing: 0.5px;
+  }
+  .link-desc { font-size: 11px; color: var(--midwood); }
+
+  /* ── FOOTER ── */
+  #footer {
+    background: var(--bark);
+    border: 2px solid var(--lightwood);
+    border-top: 3px solid var(--lightwood);
+    padding: 6px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  #footer p {
+    font-family: 'VT323', monospace;
+    font-size: 14px;
+    color: var(--mist);
+    letter-spacing: 1px;
+  }
+  #footer a { color: var(--sage); text-decoration: none; }
+  #footer a:hover { text-decoration: underline; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: var(--parchment); }
+  ::-webkit-scrollbar-thumb { background: var(--moss); border: 1px solid var(--darkwood); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--deepmoss); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 680px) {
+    #main-layout { grid-template-columns: 1fr; }
+    #sidebar { border-right: none; border-bottom: 2px solid var(--lightwood); flex-direction: row; flex-wrap: wrap; }
+    .side-box { min-width: 140px; flex: 1; }
+    .about-grid { grid-template-columns: 1fr; }
+    #site-title { font-size: 36px; }
+    #header-ascii { display: none; }
+  }
+  @media (max-width: 400px) {
+    #navbar a { padding: 5px 8px; font-size: 11px; }
+    .tab-btn { padding: 3px 8px; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div id="site-wrapper">
+
+<!-- ═══ HEADER ═══ -->
+<div id="header">
+  <pre id="header-ascii">
+,-.   ,-.   ,-.   ,-.   ,-.   ,-.   ,-.   ,-.
+( m ) ( o ) ( s ) ( s ) ( w ) ( i ) ( t ) ( c ) ( h )
+`-'   `-'   `-'   `-'   `-'   `-'   `-'   `-'   `-'
+  </pre>
+  <div id="site-title">MOSSWITCH</div>
+  <div id="site-subtitle">// a small corner of the old web  (*^-^*) //</div>
+</div>
+
+<!-- ═══ MARQUEE ═══ -->
+<div class="marquee-bar">
+  <marquee behavior="scroll" direction="left" scrollamount="3">
+    <span class="marquee-sep">+*+</span>
+    welcome to mosswitch, a personal space built with love &amp; old html
+    <span class="marquee-sep">+*+</span>
+    best viewed at 1024x768 resolution
+    <span class="marquee-sep">+*+</span>
+    this site is forever under construction   ヽ(・∀・)ﾉ
+    <span class="marquee-sep">+*+</span>
+    <a href="https://neocities.org" style="color:var(--dew);text-decoration:none;">neocities</a> is the spirit of the old web
+    <span class="marquee-sep">+*+</span>
+    support indie web !! kill the algorithm !!
+    <span class="marquee-sep">+*+</span>
+    feel free to sign the guestbook (^_^)
+    <span class="marquee-sep">+*+</span>
+  </marquee>
+</div>
+
+<!-- ═══ NAVBAR ═══ -->
+<nav id="navbar">
+  <a href="https://neocities.org" class="active">[home]</a>
+  <a href="https://web.archive.org">[archive]</a>
+  <a href="https://yesterweb.org">[yesterweb]</a>
+  <a href="https://wiby.me">[wiby]</a>
+  <a href="https://html.energy">[html.energy]</a>
+  <a href="https://gossipsweb.net">[webring]</a>
+  <a href="https://512kb.club">[512kb club]</a>
+</nav>
+
+<!-- ═══ MAIN LAYOUT ═══ -->
+<div id="main-layout">
+
+  <!-- ── SIDEBAR ── -->
+  <aside id="sidebar">
+
+    <!-- NOW -->
+    <div class="side-box">
+      <div class="side-box-title">// now //</div>
+      <div class="side-box-inner">
+        <span class="status-dot"></span> <strong>online</strong><br><br>
+        <strong>mood:</strong> (>w<) cozy<br>
+        <strong>doing:</strong> reading &amp; listening to rain<br>
+        <strong>eating:</strong> mushroom soup<br><br>
+        <span class="blinky blinky-1">NEW POST</span>
+        <span class="blinky blinky-3">WIP</span>
+      </div>
+    </div>
+
+    <!-- SPINNING -->
+    <div class="side-box">
+      <div class="side-box-title">// spinning //</div>
+      <div class="side-box-inner">
+        <strong>artist:</strong> grouper<br>
+        <strong>album:</strong> dragging a dead deer up a hill<br>
+        <strong>track:</strong> heavy water<br><br>
+        <a href="https://www.last.fm" target="_blank">[ last.fm profile ]</a>
+      </div>
+    </div>
+
+    <!-- READING -->
+    <div class="side-box">
+      <div class="side-box-title">// reading //</div>
+      <div class="side-box-inner">
+        <em>Housekeeping</em><br>
+        by Marilynne Robinson<br><br>
+        <a href="https://www.goodreads.com" target="_blank">[ goodreads ]</a>
+      </div>
+    </div>
+
+    <!-- BUTTONS -->
+    <div class="side-box">
+      <div class="side-box-title">// buttons //</div>
+      <div class="web-buttons">
+        <a class="btn88 btn-green" href="https://neocities.org" target="_blank">NEOCITIES</a>
+        <a class="btn88 btn-wood"  href="https://web.archive.org" target="_blank">ARCHIVE.ORG</a>
+        <a class="btn88 btn-moss"  href="https://yesterweb.org" target="_blank">YESTERWEB</a>
+        <a class="btn88 btn-bark"  href="https://wiby.me" target="_blank">WIBY.ME</a>
+        <a class="btn88 btn-dew"   href="https://html.energy" target="_blank">HTML.ENERGY</a>
+        <a class="btn88 btn-green" href="https://512kb.club" target="_blank">512KB CLUB</a>
+        <a class="btn88 btn-wood"  href="https://gossipsweb.net" target="_blank">WEBRING</a>
+        <a class="btn88 btn-moss"  href="https://sadgrl.online" target="_blank">SADGRL.ONLINE</a>
+      </div>
+    </div>
+
+    <!-- FRIENDS -->
+    <div class="side-box">
+      <div class="side-box-title">// friends //</div>
+      <div class="side-box-inner friend-links">
+        <a href="https://sadgrl.online" target="_blank">sadgrl.online</a>
+        <a href="https://goblin.camp" target="_blank">goblin.camp</a>
+        <a href="https://melonking.net" target="_blank">melonking.net</a>
+        <a href="https://cinni.net" target="_blank">cinni.net</a>
+        <a href="https://solaria.neocities.org" target="_blank">solaria</a>
+      </div>
+    </div>
+
+    <!-- COUNTER -->
+    <div class="side-box">
+      <div class="side-box-title">// visitors //</div>
+      <div class="side-box-inner" style="text-align:center;">
+        <span class="hit-counter" id="counter">004731</span><br>
+        <small style="font-family:'VT323',monospace;font-size:12px;color:var(--midwood);">you are visitor no. ????</small>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ── CONTENT AREA ── -->
+  <main id="content-area">
+
+    <!-- TAB NAVIGATION -->
+    <div class="tab-nav">
+      <button class="tab-btn active" data-tab="about">ABOUT ME</button>
+      <button class="tab-btn" data-tab="updates">UPDATES</button>
+      <button class="tab-btn" data-tab="shrine">SHRINES</button>
+      <button class="tab-btn" data-tab="music">MUSIC</button>
+      <button class="tab-btn" data-tab="links">LINKS</button>
+    </div>
+
+    <div class="tab-content-box">
+
+      <!-- ─── ABOUT TAB ─── -->
+      <div class="tab-panel active" id="tab-about">
+        <div class="about-grid">
+          <div>
+            <div class="about-portrait">
+              <pre class="portrait-ascii">
+  .  .  .  .
+. * . * . * .
+  |\     /|
+  | \   / |
+  |  \ /  |
+  |  [O]  |
+  |  /|\  |
+  | / | \ |
+  |/  |  \|
+ /|   |   |\
+/ |   |   | \
+  .  .  .  .
+            </pre>
+            </div>
+            <div style="text-align:center;margin-top:4px;">
+              <span class="blinky blinky-2" style="font-size:10px;padding:2px 5px;">she/her</span>
+            </div>
+          </div>
+          <div>
+            <table class="info-table">
+              <tr><td>name</td><td>moth / mira</td></tr>
+              <tr><td>age</td><td>early twenties</td></tr>
+              <tr><td>located</td><td>somewhere cold</td></tr>
+              <tr><td>languages</td><td>html, css, some js</td></tr>
+              <tr><td>sign</td><td>scorpio sun</td></tr>
+              <tr><td>mbti</td><td>infp</td></tr>
+              <tr><td>since</td><td>2019 on neocities</td></tr>
+              <tr><td>contact</td><td><a href="https://yesterweb.org">guestbook</a></td></tr>
+            </table>
+          </div>
+        </div>
+
+        <hr class="section-rule">
+
+        <p style="line-height:1.9;font-size:12.5px;margin-bottom:8px;">
+          hi! welcome to mosswitch, my tiny piece of internet real estate. this place has been growing slowly since 2019. i like making things with html and css, collecting physical books, walking in forests after rain, and staying up too late reading on archive.org. (^_^)
+        </p>
+        <p style="line-height:1.9;font-size:12.5px;margin-bottom:8px;">
+          this site is my protest against algorithmically flattened internet. everything here is hand-coded with love and deliberate slowness. no tracking, no ads, no javascript frameworks heavier than three.js for the falling leaves above. just text, color, and intention.
+        </p>
+
+        <hr class="section-rule">
+
+        <p style="font-family:'Pixelify Sans',monospace;font-size:11px;color:var(--moss);margin-bottom:5px;letter-spacing:1px;">LIKES:</p>
+        <div class="tag-cloud">
+          <span class="tag">dark folk</span>
+          <span class="tag">found poetry</span>
+          <span class="tag">rain windows</span>
+          <span class="tag">old forums</span>
+          <span class="tag">hand-coded html</span>
+          <span class="tag">lichen</span>
+          <span class="tag">film photography</span>
+          <span class="tag">dead languages</span>
+          <span class="tag">abandoned places</span>
+          <span class="tag">letter writing</span>
+          <span class="tag">old web aesthetics</span>
+          <span class="tag">horror fiction</span>
+        </div>
+      </div>
+
+      <!-- ─── UPDATES TAB ─── -->
+      <div class="tab-panel" id="tab-updates">
+        <div style="margin-bottom:10px;">
+          <span style="font-family:'Pixelify Sans',monospace;font-size:11px;color:var(--moss);letter-spacing:1px;">SITE LOG // SORTED NEWEST TO OLDEST</span>
+        </div>
+
+        <div class="update-entry">
+          <div class="update-date">03.04.2025</div>
+          <div class="update-text">
+            <span class="update-badge new">NEW</span>
+            added the music tab with current rotation. also fixed the sidebar counter. small things. (^_^)
+          </div>
+        </div>
+        <div class="update-entry">
+          <div class="update-date">02.21.2025</div>
+          <div class="update-text">
+            <span class="update-badge">UPDATE</span>
+            rebuilt the entire layout from scratch — old grid was breaking on mobile. now responsive! also switched fonts. forest palette is new today.
+          </div>
+        </div>
+        <div class="update-entry">
+          <div class="update-date">01.30.2025</div>
+          <div class="update-text">
+            <span class="update-badge">NEW</span>
+            added shrines section. currently only the forest one is populated, others are placeholders. will fill them in slowly.
+          </div>
+        </div>
+        <div class="update-entry">
+          <div class="update-date">01.14.2025</div>
+          <div class="update-text">
+            <span class="update-badge">UPDATE</span>
+            found a beautiful webring: <a href="https://gossipsweb.net" target="_blank">gossipsweb</a>. joined it. you can traverse from the nav.
+          </div>
+        </div>
+        <div class="update-entry">
+          <div class="update-date">12.31.2024</div>
+          <div class="update-text">
+            <span class="update-badge">NOTE</span>
+            end of year. still here. still building. this little corner of the web is the most honest thing i make. happy new year to whoever reads this. (;_;)
+          </div>
+        </div>
+        <div class="update-entry">
+          <div class="update-date">11.02.2024</div>
+          <div class="update-text">
+            <span class="update-badge">UPDATE</span>
+            added threejs leaf particles to the background. they fall slowly. i think it fits.
+          </div>
+        </div>
+        <div class="update-entry">
+          <div class="update-date">09.12.2024</div>
+          <div class="update-text">
+            <span class="update-badge">UPDATE</span>
+            redesign. new colors. new fonts. kept the bones. killed what wasnt working.
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── SHRINE TAB ─── -->
+      <div class="tab-panel" id="tab-shrine">
+        <div class="shrine-header">shrine room</div>
+        <p style="text-align:center;font-size:12px;color:var(--midwood);margin-bottom:4px;">spaces of love and quiet devotion (>w<)</p>
+        <hr class="section-rule">
+        <div class="shrine-grid">
+          <a class="shrine-card" href="https://www.fs.usda.gov/learn/celebrating-forests" target="_blank">
+            <span class="shrine-icon">[:::]</span>
+            <span class="shrine-name">FORESTS</span>
+            <span>old growth, damp earth, the language of roots</span>
+          </a>
+          <a class="shrine-card" href="https://www.goodreads.com/list/show/264.Best_Books_for_a_Rainy_Day" target="_blank">
+            <span class="shrine-icon">[|||]</span>
+            <span class="shrine-name">RAIN</span>
+            <span>grey sky, window fog, the smell before it comes</span>
+          </a>
+          <a class="shrine-card" href="https://archive.org/details/internetarchive" target="_blank">
+            <span class="shrine-icon">[===]</span>
+            <span class="shrine-name">ARCHIVE.ORG</span>
+            <span>memory of the web. preservation. everything lost and found.</span>
+          </a>
+          <a class="shrine-card" href="https://www.last.fm/music/Grouper" target="_blank">
+            <span class="shrine-icon">[~~~]</span>
+            <span class="shrine-name">GROUPER</span>
+            <span>liz harris. fog made into sound. every album a season.</span>
+          </a>
+          <a class="shrine-card" href="https://www.goodreads.com/author/show/12520.Marilynne_Robinson" target="_blank">
+            <span class="shrine-icon">[---]</span>
+            <span class="shrine-name">ROBINSON</span>
+            <span>housekeeping. gilead. the mercy of her sentences.</span>
+          </a>
+          <a class="shrine-card" href="https://yesterweb.org" target="_blank">
+            <span class="shrine-icon">[***]</span>
+            <span class="shrine-name">INDIE WEB</span>
+            <span>hand-crafted pages. raw html. pages that mean something.</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- ─── MUSIC TAB ─── -->
+      <div class="tab-panel" id="tab-music">
+        <div class="music-section">
+          <h3>// currently spinning</h3>
+          <ul class="tracklist">
+            <li><span class="track-num">01</span><span class="track-name">Heavy Water / I'd Rather Be Sleeping — Grouper</span><span class="track-dur">5:42</span></li>
+            <li><span class="track-num">02</span><span class="track-name">Vapor Trails — Grouper</span><span class="track-dur">3:19</span></li>
+            <li><span class="track-num">03</span><span class="track-name">Pale Lights — The Caretaker</span><span class="track-dur">4:01</span></li>
+            <li><span class="track-num">04</span><span class="track-name">Nereide — Mirkku</span><span class="track-dur">3:52</span></li>
+            <li><span class="track-num">05</span><span class="track-name">Sorrow — Fionn Regan</span><span class="track-dur">4:14</span></li>
+            <li><span class="track-num">06</span><span class="track-name">Casimir Pulaski Day — Sufjan Stevens</span><span class="track-dur">5:53</span></li>
+          </ul>
+        </div>
+        <hr class="section-rule">
+        <div class="music-section">
+          <h3>// all-time favorites</h3>
+          <p style="font-size:12px;line-height:1.8;color:var(--midwood);">
+            <a href="https://www.last.fm/music/Grouper" target="_blank" style="color:var(--moss);">Grouper</a> &nbsp;|&nbsp;
+            <a href="https://www.last.fm/music/Sufjan+Stevens" target="_blank" style="color:var(--moss);">Sufjan Stevens</a> &nbsp;|&nbsp;
+            <a href="https://www.last.fm/music/The+Caretaker" target="_blank" style="color:var(--moss);">The Caretaker</a> &nbsp;|&nbsp;
+            <a href="https://www.last.fm/music/Mount+Eerie" target="_blank" style="color:var(--moss);">Mount Eerie</a> &nbsp;|&nbsp;
+            <a href="https://www.last.fm/music/Fionn+Regan" target="_blank" style="color:var(--moss);">Fionn Regan</a> &nbsp;|&nbsp;
+            <a href="https://www.last.fm/music/Low" target="_blank" style="color:var(--moss);">Low</a>
+          </p>
+        </div>
+        <hr class="section-rule">
+        <div class="music-section">
+          <h3>// full profile</h3>
+          <p style="font-size:12px;">
+            i catalog everything i listen to on <a href="https://www.last.fm" target="_blank" style="color:var(--moss);">last.fm</a>. years of data now. it's become a kind of diary.
+          </p>
+        </div>
+      </div>
+
+      <!-- ─── LINKS TAB ─── -->
+      <div class="tab-panel" id="tab-links">
+        <div class="links-section">
+          <h3>// indie web essentials</h3>
+          <a class="link-card" href="https://neocities.org" target="_blank">
+            <span class="link-sigil">[N]</span>
+            <span class="link-info">
+              <span class="link-title">NEOCITIES.ORG</span>
+              <span class="link-desc">free personal web hosting. home of the hand-coded web revival.</span>
+            </span>
+          </a>
+          <a class="link-card" href="https://yesterweb.org" target="_blank">
+            <span class="link-sigil">[Y]</span>
+            <span class="link-info">
+              <span class="link-title">YESTERWEB.ORG</span>
+              <span class="link-desc">community &amp; manifesto for a slower, more intentional web.</span>
+            </span>
+          </a>
+          <a class="link-card" href="https://html.energy" target="_blank">
+            <span class="link-sigil">[H]</span>
+            <span class="link-info">
+              <span class="link-title">HTML.ENERGY</span>
+              <span class="link-desc">podcast + community around the craft of writing html by hand.</span>
+            </span>
+          </a>
+          <a class="link-card" href="https://gossipsweb.net" target="_blank">
+            <span class="link-sigil">[W]</span>
+            <span class="link-info">
+              <span class="link-title">GOSSIPSWEB WEBRING</span>
+              <span class="link-desc">a ring of personal websites. explore through &lt;&lt; and &gt;&gt; links.</span>
+            </span>
+          </a>
+        </div>
+        <div class="links-section">
+          <h3>// resources i use</h3>
+          <a class="link-card" href="https://web.archive.org" target="_blank">
+            <span class="link-sigil">[A]</span>
+            <span class="link-info">
+              <span class="link-title">INTERNET ARCHIVE</span>
+              <span class="link-desc">wayback machine, old software, digitized books. essential.</span>
+            </span>
+          </a>
+          <a class="link-card" href="https://sadgrl.online/learn/" target="_blank">
+            <span class="link-sigil">[S]</span>
+            <span class="link-info">
+              <span class="link-title">SADGRL WEBMASTERY GUIDE</span>
+              <span class="link-desc">best resource for learning to build neocities-style pages.</span>
+            </span>
+          </a>
+          <a class="link-card" href="https://wiby.me" target="_blank">
+            <span class="link-sigil">[~]</span>
+            <span class="link-info">
+              <span class="link-title">WIBY.ME</span>
+              <span class="link-desc">search engine for the small, weird, hand-crafted web. very good.</span>
+            </span>
+          </a>
+          <a class="link-card" href="https://512kb.club" target="_blank">
+            <span class="link-sigil">[K]</span>
+            <span class="link-info">
+              <span class="link-title">512KB CLUB</span>
+              <span class="link-desc">a collection of performance-focused web pages. small is beautiful.</span>
+            </span>
+          </a>
+        </div>
+      </div>
+
+    </div><!-- /tab-content-box -->
+  </main>
+</div><!-- /main-layout -->
+
+<!-- ═══ FOOTER ═══ -->
+<div id="footer">
+  <p>(c) mosswitch 2019-2025 &nbsp;|&nbsp; hand-coded with love &nbsp;|&nbsp; no tracking &nbsp;|&nbsp; <a href="https://neocities.org" target="_blank">neocities</a></p>
+  <p>best viewed in a quiet room &nbsp; (~˘▾˘)~ &nbsp;|&nbsp; <a href="https://yesterweb.org" target="_blank">yesterweb</a> &nbsp;|&nbsp; <a href="https://gossipsweb.net" target="_blank">webring</a></p>
+</div>
+
+</div><!-- /site-wrapper -->
+
+<!-- ═══ THREE.JS ═══ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function() {
+  const canvas = document.getElementById('bg-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setClearColor(0x000000, 0);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 200);
+  camera.position.set(0, 0, 30);
+
+  // ── LEAF PARTICLES ──
+  const LEAF_COUNT = 180;
+  const geo = new THREE.BufferGeometry();
+  const positions = new Float32Array(LEAF_COUNT * 3);
+  const velocities = [];
+  const rotations  = [];
+  const rotSpeeds  = [];
+  const sizes      = new Float32Array(LEAF_COUNT);
+  const alphas     = new Float32Array(LEAF_COUNT);
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+
+  for (let i = 0; i < LEAF_COUNT; i++) {
+    positions[i * 3]     = rand(-28, 28);
+    positions[i * 3 + 1] = rand(-20, 20);
+    positions[i * 3 + 2] = rand(-15, 0);
+    velocities.push({ x: rand(-0.01, 0.01), y: rand(-0.04, -0.015), z: 0 });
+    rotations.push(rand(0, Math.PI * 2));
+    rotSpeeds.push(rand(-0.015, 0.015));
+    sizes[i]  = rand(1.2, 3.2);
+    alphas[i] = rand(0.25, 0.75);
+  }
+
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('size',     new THREE.BufferAttribute(sizes,     1));
+
+  // draw leaf texture on canvas
+  const texCanvas = document.createElement('canvas');
+  texCanvas.width = texCanvas.height = 64;
+  const ctx = texCanvas.getContext('2d');
+  ctx.fillStyle = 'transparent';
+  ctx.clearRect(0, 0, 64, 64);
+  // leaf shape
+  ctx.fillStyle = '#4a6741';
+  ctx.beginPath();
+  ctx.moveTo(32, 8);
+  ctx.bezierCurveTo(48, 18, 56, 36, 32, 56);
+  ctx.bezierCurveTo(8, 36, 16, 18, 32, 8);
+  ctx.fill();
+  ctx.strokeStyle = '#2e4528';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(32, 8);
+  ctx.lineTo(32, 56);
+  ctx.stroke();
+  const leafTex = new THREE.CanvasTexture(texCanvas);
+
+  const mat = new THREE.PointsMaterial({
+    map: leafTex,
+    size: 2.2,
+    sizeAttenuation: true,
+    transparent: true,
+    opacity: 0.55,
+    depthWrite: false,
+    color: new THREE.Color(0x7fa672),
+  });
+
+  const particles = new THREE.Points(geo, mat);
+  scene.add(particles);
+
+  // ── MIST SPRITES ──
+  const MIST = 14;
+  const mistGroup = new THREE.Group();
+  const mistGeo = new THREE.PlaneGeometry(12, 4);
+  const mistMat = new THREE.MeshBasicMaterial({
+    color: 0xc8d9c2, transparent: true, opacity: 0.04, depthWrite: false, side: THREE.DoubleSide
+  });
+  for (let m = 0; m < MIST; m++) {
+    const mesh = new THREE.Mesh(mistGeo, mistMat.clone());
+    mesh.position.set(rand(-20, 20), rand(-12, 6), rand(-14, -2));
+    mesh.rotation.z = rand(-0.3, 0.3);
+    mesh.userData.drift = rand(-0.003, 0.003);
+    mistGroup.add(mesh);
+  }
+  scene.add(mistGroup);
+
+  // ── ANIMATE ──
+  let t = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    t += 0.008;
+    const pos = geo.attributes.position.array;
+    for (let i = 0; i < LEAF_COUNT; i++) {
+      const vi = velocities[i];
+      pos[i*3]     += vi.x + Math.sin(t + i * 0.7) * 0.007;
+      pos[i*3 + 1] += vi.y;
+      pos[i*3 + 2] += Math.sin(t * 0.5 + i) * 0.003;
+      // reset when out of view
+      if (pos[i*3 + 1] < -22) {
+        pos[i*3]     = rand(-28, 28);
+        pos[i*3 + 1] = 22;
+        pos[i*3 + 2] = rand(-15, 0);
+      }
+    }
+    geo.attributes.position.needsUpdate = true;
+    particles.rotation.y = Math.sin(t * 0.1) * 0.04;
+    // drift mist
+    mistGroup.children.forEach(m => { m.position.x += m.userData.drift; if (Math.abs(m.position.x) > 22) m.userData.drift *= -1; });
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.addEventListener('resize', () => {
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  });
+})();
+</script>
+
+<!-- ═══ TAB LOGIC ═══ -->
+<script>
+(function() {
+  const btns   = document.querySelectorAll('.tab-btn');
+  const panels = document.querySelectorAll('.tab-panel');
+  btns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      btns.forEach(b => b.classList.remove('active'));
+      panels.forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // animated counter
+  const counter = document.getElementById('counter');
+  let count = 4731;
+  function tickCounter() {
+    count += Math.floor(Math.random() * 3);
+    counter.textContent = String(count).padStart(6, '0');
+    setTimeout(tickCounter, Math.random() * 12000 + 8000);
+  }
+  setTimeout(tickCounter, 5000);
+})();
+</script>
+
+</body>
+</html>
